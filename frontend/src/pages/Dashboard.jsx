@@ -1,19 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import api from '../api';
 
 export default function Dashboard() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
-  const [stats, setStats] = useState({
-    todayOrders: 0,
-    todaySales: 0,
-    openOrders: 0,
-    totalSales: 0,
-    totalOrders: 0,
-    avgOrder: 0,
-  });
-  const [topItems, setTopItems] = useState([]);
-  const [districtStats, setDistrictStats] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const fetchDashboard = useCallback(async () => {
@@ -23,45 +14,8 @@ export default function Dashboard() {
       if (fromDate) params.from = fromDate;
       if (toDate) params.to = toDate;
 
-      const orders = await api.get('/orders', { params });
-
-      const today = new Date().toISOString().split('T')[0];
-      const todayOrdersList = orders.filter((o) => o.created_at && o.created_at.startsWith(today));
-
-      const totalSales = orders.reduce((s, o) => s + (o.total_price || 0), 0);
-      const openOrders = orders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled');
-      const todaySales = todayOrdersList.reduce((s, o) => s + (o.total_price || 0), 0);
-
-      setStats({
-        todayOrders: todayOrdersList.length,
-        todaySales,
-        openOrders: openOrders.length,
-        totalSales,
-        totalOrders: orders.length,
-        avgOrder: orders.length > 0 ? totalSales / orders.length : 0,
-      });
-
-      // Top selling items
-      const itemMap = {};
-      orders.forEach((order) => {
-        (order.items || []).forEach((item) => {
-          const key = item.product_name || `منتج #${item.product_id}`;
-          if (!itemMap[key]) itemMap[key] = { name: key, qty: 0, value: 0 };
-          itemMap[key].qty += item.quantity;
-          itemMap[key].value += item.price * item.quantity;
-        });
-      });
-      setTopItems(Object.values(itemMap).sort((a, b) => b.qty - a.qty));
-
-      // District distribution
-      const distMap = {};
-      orders.forEach((order) => {
-        const d = order.district || 'غير محدد';
-        if (!distMap[d]) distMap[d] = { district: d, count: 0, total: 0 };
-        distMap[d].count += 1;
-        distMap[d].total += order.total_price || 0;
-      });
-      setDistrictStats(Object.values(distMap).sort((a, b) => b.count - a.count));
+      const data = await api.get('/orders', { params });
+      setOrders(data);
     } catch (err) {
       console.error('Dashboard fetch error:', err);
     } finally {
@@ -76,6 +30,47 @@ export default function Dashboard() {
   const handleFilter = () => {
     fetchDashboard();
   };
+
+  const stats = useMemo(() => {
+    const today = new Date().toISOString().split('T')[0];
+    const todayOrdersList = orders.filter((o) => o.created_at && o.created_at.startsWith(today));
+    const totalSales = orders.reduce((s, o) => s + (o.total_price || 0), 0);
+    const openOrders = orders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled');
+    const todaySales = todayOrdersList.reduce((s, o) => s + (o.total_price || 0), 0);
+
+    return {
+      todayOrders: todayOrdersList.length,
+      todaySales,
+      openOrders: openOrders.length,
+      totalSales,
+      totalOrders: orders.length,
+      avgOrder: orders.length > 0 ? totalSales / orders.length : 0,
+    };
+  }, [orders]);
+
+  const topItems = useMemo(() => {
+    const itemMap = {};
+    orders.forEach((order) => {
+      (order.items || []).forEach((item) => {
+        const key = item.product_name || `منتج #${item.product_id}`;
+        if (!itemMap[key]) itemMap[key] = { name: key, qty: 0, value: 0 };
+        itemMap[key].qty += item.quantity;
+        itemMap[key].value += item.price * item.quantity;
+      });
+    });
+    return Object.values(itemMap).sort((a, b) => b.qty - a.qty);
+  }, [orders]);
+
+  const districtStats = useMemo(() => {
+    const distMap = {};
+    orders.forEach((order) => {
+      const d = order.district || 'غير محدد';
+      if (!distMap[d]) distMap[d] = { district: d, count: 0, total: 0 };
+      distMap[d].count += 1;
+      distMap[d].total += order.total_price || 0;
+    });
+    return Object.values(distMap).sort((a, b) => b.count - a.count);
+  }, [orders]);
 
   return (
     <div className="space-y-6">

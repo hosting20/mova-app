@@ -247,7 +247,7 @@ function LocationStep({ onLocationSet }) {
 // ==========================================
 // Step 2: Menu Grid (Products & Categories)
 // ==========================================
-function MenuStep({ categories, products, cart, onAddToCart, onRemoveFromCart, onOpenCart }) {
+function MenuStep({ categories, products, cart, cartCount, cartTotal, onAddToCart, onRemoveFromCart, onOpenCart }) {
   const [activeCategory, setActiveCategory] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -256,12 +256,6 @@ function MenuStep({ categories, products, cart, onAddToCart, onRemoveFromCart, o
     const matchesSearch = !searchQuery || p.name.includes(searchQuery);
     return matchesCategory && matchesSearch;
   });
-
-  const cartTotal = Object.entries(cart).reduce((sum, [pid, qty]) => {
-    const product = products.find(p => p.id === parseInt(pid));
-    return sum + (product ? product.price * qty : 0);
-  }, 0);
-  const cartCount = Object.values(cart).reduce((s, qty) => s + qty, 0);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -395,19 +389,11 @@ function MenuStep({ categories, products, cart, onAddToCart, onRemoveFromCart, o
 // ==========================================
 // Step 3: Checkout (Cart + Form + Submit)
 // ==========================================
-function CheckoutStep({ cart, products, district, gpsCoords, onSubmit, onBack, loading }) {
+function CheckoutStep({ cartItems, total, district, gpsCoords, onSubmit, onBack, loading }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [payment, setPayment] = useState('cash');
   const [notes, setNotes] = useState('');
-
-  const cartItems = Object.entries(cart)
-    .filter(([, qty]) => qty > 0)
-    .map(([pid, qty]) => {
-      const p = products.find(x => x.id === parseInt(pid));
-      return { product_id: p.id, name: p.name, quantity: qty, price: p.price, subtotal: p.price * qty };
-    });
-  const total = cartItems.reduce((s, i) => s + i.subtotal, 0);
 
   const canSubmit = name.trim().length >= 2 && phone.trim().length >= 10 && !loading;
 
@@ -690,11 +676,16 @@ export default function CustomerStore() {
   });
   const clearCart = () => setCart({});
 
-  const cartCount = Object.values(cart).reduce((s, qty) => s + qty, 0);
-  const cartTotal = Object.entries(cart).reduce((sum, [pid, qty]) => {
-    const p = products.find(x => x.id === parseInt(pid));
-    return sum + (p ? p.price * qty : 0);
-  }, 0);
+  const cartItems = Object.entries(cart)
+    .filter(([, qty]) => qty > 0)
+    .map(([pid, qty]) => {
+      const p = products.find(x => x.id === parseInt(pid));
+      if (!p) return null;
+      return { product_id: p.id, name: p.name, quantity: qty, price: p.price, subtotal: p.price * qty };
+    })
+    .filter(Boolean);
+  const cartCount = cartItems.reduce((s, i) => s + i.quantity, 0);
+  const cartTotal = cartItems.reduce((s, i) => s + i.subtotal, 0);
 
   // Handlers
   const handleLocationSet = (loc) => {
@@ -763,6 +754,8 @@ export default function CustomerStore() {
             categories={categories}
             products={products}
             cart={cart}
+            cartCount={cartCount}
+            cartTotal={cartTotal}
             onAddToCart={addToCart}
             onRemoveFromCart={removeFromCart}
             onOpenCart={handleOpenCart}
@@ -770,8 +763,8 @@ export default function CustomerStore() {
         )}
         {step === STEPS.CHECKOUT && (
           <CheckoutStep
-            cart={cart}
-            products={products}
+            cartItems={cartItems}
+            total={cartTotal}
             district={location.district}
             gpsCoords={location.lat != null ? location : null}
             onSubmit={handleSubmitOrder}
