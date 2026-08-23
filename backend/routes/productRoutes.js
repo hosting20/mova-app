@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { fetchAll, fetchOne, runInsert, getDb, saveDatabase } = require('../db/helpers');
+const { fetchAll, fetchOne, runInsert, buildUpdate } = require('../db/helpers');
 
 // ========================================
 // GET /api/products - Get all products
@@ -31,6 +31,11 @@ router.post('/', (req, res) => {
       return res.status(400).json({ error: 'التصنيف، الاسم، والسعر مطلوبة' });
     }
 
+    const category = fetchOne('SELECT id FROM categories WHERE id = ?', [category_id]);
+    if (!category) {
+      return res.status(400).json({ error: 'التصنيف المحدد غير موجود' });
+    }
+
     const id = runInsert(
       `INSERT INTO products (category_id, name, price, status, description) VALUES (?, ?, ?, ?, ?)`,
       [category_id, name, price, status || 'available', description || '']
@@ -49,32 +54,40 @@ router.post('/', (req, res) => {
 // ========================================
 router.put('/:id', (req, res) => {
   try {
-    const { id } = req.params;
-    const { category_id, name, price, status, description } = req.body;
+    const productId = parseInt(req.params.id);
+    const { category_id, name, price } = req.body;
 
-    const existing = fetchOne('SELECT id FROM products WHERE id = ?', [parseInt(id)]);
+    const existing = fetchOne('SELECT id FROM products WHERE id = ?', [productId]);
     if (!existing) {
       return res.status(404).json({ error: 'المنتج غير موجود' });
     }
 
-    const fields = [];
-    const values = [];
+    if (name !== undefined && !name) {
+      return res.status(400).json({ error: 'اسم المنتج مطلوب' });
+    }
+    if (price !== undefined && price == null) {
+      return res.status(400).json({ error: 'سعر المنتج مطلوب' });
+    }
+    if (category_id !== undefined) {
+      if (!category_id) {
+        return res.status(400).json({ error: 'التصنيف مطلوب' });
+      }
+      const category = fetchOne('SELECT id FROM categories WHERE id = ?', [category_id]);
+      if (!category) {
+        return res.status(400).json({ error: 'التصنيف المحدد غير موجود' });
+      }
+    }
 
-    if (category_id !== undefined) { fields.push('category_id = ?'); values.push(category_id); }
-    if (name !== undefined) { fields.push('name = ?'); values.push(name); }
-    if (price !== undefined) { fields.push('price = ?'); values.push(price); }
-    if (status !== undefined) { fields.push('status = ?'); values.push(status); }
-    if (description !== undefined) { fields.push('description = ?'); values.push(description); }
-
-    if (fields.length === 0) {
+    const updated = buildUpdate(
+      'products', productId,
+      ['category_id', 'name', 'price', 'status', 'description'],
+      req.body
+    );
+    if (!updated) {
       return res.status(400).json({ error: 'لا توجد حقول للتحديث' });
     }
 
-    values.push(parseInt(id));
-    getDb().run(`UPDATE products SET ${fields.join(', ')} WHERE id = ?`, values);
-    saveDatabase();
-
-    const product = fetchOne('SELECT * FROM products WHERE id = ?', [parseInt(id)]);
+    const product = fetchOne('SELECT * FROM products WHERE id = ?', [productId]);
     res.json(product);
   } catch (err) {
     console.error('Error updating product:', err);

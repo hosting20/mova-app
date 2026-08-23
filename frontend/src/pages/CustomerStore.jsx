@@ -121,15 +121,15 @@ function LocationStep({ onLocationSet }) {
   };
 
   const handleSubmit = () => {
-    if (!district.trim()) return;
+    if (!canProceed) return;
     onLocationSet({
-      lat: gpsCoords?.lat || null,
-      lon: gpsCoords?.lon || null,
+      lat: gpsCoords.lat,
+      lon: gpsCoords.lon,
       district: district.trim(),
     });
   };
 
-  const canProceed = district.trim().length > 0;
+  const canProceed = gpsConfirmed && district.trim().length > 0;
 
   return (
     <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4 py-12">
@@ -204,7 +204,7 @@ function LocationStep({ onLocationSet }) {
           <div className="relative">
             <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200" /></div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-3 text-gray-400">أو أدخل المنطقة يدوياً</span>
+              <span className="bg-white px-3 text-gray-400">بيانات المنطقة</span>
             </div>
           </div>
 
@@ -233,6 +233,11 @@ function LocationStep({ onLocationSet }) {
           >
             التابع إلى القائمة
           </button>
+          {!gpsConfirmed && (
+            <p className="text-xs text-gray-400 text-center">
+              يرجى الضغط على زر تحديد الموقع أعلاه للمتابعة
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -768,7 +773,7 @@ export default function CustomerStore() {
             cart={cart}
             products={products}
             district={location.district}
-            gpsCoords={location.lat ? location : null}
+            gpsCoords={location.lat != null ? location : null}
             onSubmit={handleSubmitOrder}
             onBack={() => setStep(STEPS.MENU)}
             loading={loading}
