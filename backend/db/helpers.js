@@ -18,9 +18,31 @@ function runInsert(sql, params = []) {
   if (result.length > 0 && result[0].values.length > 0) {
     return result[0].values[0][0];
   }
-  // Fallback: get max id
-  const max = db.exec('SELECT MAX(id) as id FROM (SELECT id FROM sqlite_master)');
-  return null;
+  throw new Error('Insert succeeded but failed to retrieve the new row id');
+}
+
+// Builds an "UPDATE table SET ... WHERE id = ?" statement from whichever
+// allowed fields are present (not undefined) in body, runs it, and saves once.
+function buildUpdate(table, id, allowedFields, body) {
+  const fields = [];
+  const values = [];
+
+  for (const field of allowedFields) {
+    if (body[field] !== undefined) {
+      fields.push(`${field} = ?`);
+      values.push(body[field]);
+    }
+  }
+
+  if (fields.length === 0) {
+    return false;
+  }
+
+  values.push(id);
+  const db = getDb();
+  db.run(`UPDATE ${table} SET ${fields.join(', ')} WHERE id = ?`, values);
+  saveDatabase();
+  return true;
 }
 
 function fetchAll(sql, params = []) {
@@ -48,4 +70,4 @@ function fetchOne(sql, params = []) {
   return row;
 }
 
-module.exports = { runQuery, runInsert, fetchAll, fetchOne, getDb, saveDatabase };
+module.exports = { runQuery, runInsert, buildUpdate, fetchAll, fetchOne, getDb, saveDatabase };

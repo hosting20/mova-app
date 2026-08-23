@@ -121,15 +121,15 @@ function LocationStep({ onLocationSet }) {
   };
 
   const handleSubmit = () => {
-    if (!district.trim()) return;
+    if (!canProceed) return;
     onLocationSet({
-      lat: gpsCoords?.lat || null,
-      lon: gpsCoords?.lon || null,
+      lat: gpsCoords.lat,
+      lon: gpsCoords.lon,
       district: district.trim(),
     });
   };
 
-  const canProceed = district.trim().length > 0;
+  const canProceed = gpsConfirmed && district.trim().length > 0;
 
   return (
     <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4 py-12">
@@ -204,7 +204,7 @@ function LocationStep({ onLocationSet }) {
           <div className="relative">
             <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200" /></div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-3 text-gray-400">أو أدخل المنطقة يدوياً</span>
+              <span className="bg-white px-3 text-gray-400">بيانات المنطقة</span>
             </div>
           </div>
 
@@ -233,6 +233,11 @@ function LocationStep({ onLocationSet }) {
           >
             التابع إلى القائمة
           </button>
+          {!gpsConfirmed && (
+            <p className="text-xs text-gray-400 text-center">
+              يرجى الضغط على زر تحديد الموقع أعلاه للمتابعة
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -242,7 +247,7 @@ function LocationStep({ onLocationSet }) {
 // ==========================================
 // Step 2: Menu Grid (Products & Categories)
 // ==========================================
-function MenuStep({ categories, products, cart, onAddToCart, onRemoveFromCart, onOpenCart }) {
+function MenuStep({ categories, products, cart, cartCount, cartTotal, onAddToCart, onRemoveFromCart, onOpenCart }) {
   const [activeCategory, setActiveCategory] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -251,12 +256,6 @@ function MenuStep({ categories, products, cart, onAddToCart, onRemoveFromCart, o
     const matchesSearch = !searchQuery || p.name.includes(searchQuery);
     return matchesCategory && matchesSearch;
   });
-
-  const cartTotal = Object.entries(cart).reduce((sum, [pid, qty]) => {
-    const product = products.find(p => p.id === parseInt(pid));
-    return sum + (product ? product.price * qty : 0);
-  }, 0);
-  const cartCount = Object.values(cart).reduce((s, qty) => s + qty, 0);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -390,19 +389,11 @@ function MenuStep({ categories, products, cart, onAddToCart, onRemoveFromCart, o
 // ==========================================
 // Step 3: Checkout (Cart + Form + Submit)
 // ==========================================
-function CheckoutStep({ cart, products, district, gpsCoords, onSubmit, onBack, loading }) {
+function CheckoutStep({ cartItems, total, district, gpsCoords, onSubmit, onBack, loading }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [payment, setPayment] = useState('cash');
   const [notes, setNotes] = useState('');
-
-  const cartItems = Object.entries(cart)
-    .filter(([, qty]) => qty > 0)
-    .map(([pid, qty]) => {
-      const p = products.find(x => x.id === parseInt(pid));
-      return { product_id: p.id, name: p.name, quantity: qty, price: p.price, subtotal: p.price * qty };
-    });
-  const total = cartItems.reduce((s, i) => s + i.subtotal, 0);
 
   const canSubmit = name.trim().length >= 2 && phone.trim().length >= 10 && !loading;
 
@@ -685,11 +676,16 @@ export default function CustomerStore() {
   });
   const clearCart = () => setCart({});
 
-  const cartCount = Object.values(cart).reduce((s, qty) => s + qty, 0);
-  const cartTotal = Object.entries(cart).reduce((sum, [pid, qty]) => {
-    const p = products.find(x => x.id === parseInt(pid));
-    return sum + (p ? p.price * qty : 0);
-  }, 0);
+  const cartItems = Object.entries(cart)
+    .filter(([, qty]) => qty > 0)
+    .map(([pid, qty]) => {
+      const p = products.find(x => x.id === parseInt(pid));
+      if (!p) return null;
+      return { product_id: p.id, name: p.name, quantity: qty, price: p.price, subtotal: p.price * qty };
+    })
+    .filter(Boolean);
+  const cartCount = cartItems.reduce((s, i) => s + i.quantity, 0);
+  const cartTotal = cartItems.reduce((s, i) => s + i.subtotal, 0);
 
   // Handlers
   const handleLocationSet = (loc) => {
@@ -758,6 +754,8 @@ export default function CustomerStore() {
             categories={categories}
             products={products}
             cart={cart}
+            cartCount={cartCount}
+            cartTotal={cartTotal}
             onAddToCart={addToCart}
             onRemoveFromCart={removeFromCart}
             onOpenCart={handleOpenCart}
@@ -765,10 +763,10 @@ export default function CustomerStore() {
         )}
         {step === STEPS.CHECKOUT && (
           <CheckoutStep
-            cart={cart}
-            products={products}
+            cartItems={cartItems}
+            total={cartTotal}
             district={location.district}
-            gpsCoords={location.lat ? location : null}
+            gpsCoords={location.lat != null ? location : null}
             onSubmit={handleSubmitOrder}
             onBack={() => setStep(STEPS.MENU)}
             loading={loading}

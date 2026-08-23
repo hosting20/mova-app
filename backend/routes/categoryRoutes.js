@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { fetchAll, fetchOne, runInsert, getDb, saveDatabase } = require('../db/helpers');
+const { fetchAll, fetchOne, runInsert, buildUpdate } = require('../db/helpers');
 
 // ========================================
 // GET /api/categories - Get all categories with products
@@ -49,29 +49,24 @@ router.post('/', (req, res) => {
 // ========================================
 router.put('/:id', (req, res) => {
   try {
-    const { id } = req.params;
-    const { name, order_index } = req.body;
+    const categoryId = parseInt(req.params.id);
+    const { name } = req.body;
 
-    const existing = fetchOne('SELECT id FROM categories WHERE id = ?', [parseInt(id)]);
+    const existing = fetchOne('SELECT id FROM categories WHERE id = ?', [categoryId]);
     if (!existing) {
       return res.status(404).json({ error: 'التصنيف غير موجود' });
     }
 
-    const fields = [];
-    const values = [];
+    if (name !== undefined && !name) {
+      return res.status(400).json({ error: 'اسم التصنيف مطلوب' });
+    }
 
-    if (name !== undefined) { fields.push('name = ?'); values.push(name); }
-    if (order_index !== undefined) { fields.push('order_index = ?'); values.push(order_index); }
-
-    if (fields.length === 0) {
+    const updated = buildUpdate('categories', categoryId, ['name', 'order_index'], req.body);
+    if (!updated) {
       return res.status(400).json({ error: 'لا توجد حقول للتحديث' });
     }
 
-    values.push(parseInt(id));
-    getDb().run(`UPDATE categories SET ${fields.join(', ')} WHERE id = ?`, values);
-    saveDatabase();
-
-    const category = fetchOne('SELECT * FROM categories WHERE id = ?', [parseInt(id)]);
+    const category = fetchOne('SELECT * FROM categories WHERE id = ?', [categoryId]);
     res.json(category);
   } catch (err) {
     console.error('Error updating category:', err);

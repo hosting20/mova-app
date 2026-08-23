@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { fetchAll, fetchOne, runInsert, getDb, saveDatabase } = require('../db/helpers');
+const { fetchAll, fetchOne, getDb, saveDatabase } = require('../db/helpers');
 const { calculateDistance } = require('../utils/distance');
 
 // ========================================
@@ -44,45 +44,57 @@ router.post('/', (req, res) => {
       return res.status(500).json({ error: 'فشل في تحديد الفرع الأقرب' });
     }
 
-    // d) Calculate total price from database prices
-    let totalPrice = 0;
-    const orderItems = [];
-
+    // d) Validate items and look up all product prices in a single query
     for (const item of items) {
       const { product_id, quantity } = item;
-
       if (!product_id || !quantity || quantity <= 0) {
         return res.status(400).json({ error: 'بيانات المنتج غير صحيحة (product_id, quantity مطلوبان)' });
       }
-
-      const product = fetchOne("SELECT * FROM products WHERE id = ? AND status = 'available'", [product_id]);
-      if (!product) {
-        return res.status(404).json({ error: `المنتج رقم ${product_id} غير موجود أو غير متوفر` });
-      }
-
-      const itemTotal = product.price * quantity;
-      totalPrice += itemTotal;
-      orderItems.push({ product_id, quantity, price: product.price });
     }
 
-    // e) Generate unique order number (MV-00001)
-    const countResult = fetchOne('SELECT COUNT(*) as count FROM orders');
-    const orderNumber = `MV-${String(countResult.count + 1).padStart(5, '0')}`;
+    const productIds = items.map(i => i.product_id);
+    const placeholders = productIds.map(() => '?').join(',');
+    const foundProducts = fetchAll(
+      `SELECT * FROM products WHERE id IN (${placeholders}) AND status = 'available'`,
+      productIds
+    );
+    const productById = new Map(foundProducts.map(p => [p.id, p]));
 
-    // f) Save order
-    const orderId = runInsert(
+    let totalPrice = 0;
+    const orderItems = [];
+    for (const item of items) {
+      const product = productById.get(item.product_id);
+      if (!product) {
+        return res.status(404).json({ error: `المنتج رقم ${item.product_id} غير موجود أو غير متوفر` });
+      }
+      const itemTotal = product.price * item.quantity;
+      totalPrice += itemTotal;
+      orderItems.push({ product_id: item.product_id, quantity: item.quantity, price: product.price });
+    }
+
+    // e) Generate order number from the next auto-increment id (avoids a full
+    // table scan and stays correct regardless of deleted rows)
+    const maxIdRow = fetchOne('SELECT MAX(id) as maxId FROM orders');
+    const nextId = (maxIdRow.maxId || 0) + 1;
+    const orderNumber = `MV-${String(nextId).padStart(5, '0')}`;
+
+    // f) Save order + items in one batch, persisting to disk only once
+    const db = getDb();
+    db.run(
       `INSERT INTO orders (order_number, customer_name, customer_phone, total_price, payment_method, distance_km, status, district, branch_id)
        VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
       [orderNumber, customer_name, customer_phone, totalPrice, payment_method || 'cash', parseFloat(minDistance.toFixed(2)), district || '', nearestBranch.id]
     );
+    const orderIdResult = db.exec('SELECT last_insert_rowid() as id');
+    const orderId = orderIdResult[0].values[0][0];
 
-    // Save order items
     for (const item of orderItems) {
-      runInsert(
+      db.run(
         'INSERT INTO order_items (order_id, product_id, quantity, price) VALUES (?, ?, ?, ?)',
         [orderId, item.product_id, item.quantity, item.price]
       );
     }
+    saveDatabase();
 
     // g) Return success response
     res.status(201).json({
@@ -118,7 +130,7 @@ router.post('/', (req, res) => {
 // ========================================
 router.get('/', (req, res) => {
   try {
-    const { status, date, branch_id } = req.query;
+    const { status, date, branch_id, from, to } = req.query;
 
     let sql = `
       SELECT o.*, b.name as branch_name
@@ -136,21 +148,43 @@ router.get('/', (req, res) => {
       sql += ' AND DATE(o.created_at) = ?';
       params.push(date);
     }
+    if (from) {
+      sql += ' AND DATE(o.created_at) >= ?';
+      params.push(from);
+    }
+    if (to) {
+      sql += ' AND DATE(o.created_at) <= ?';
+      params.push(to);
+    }
     if (branch_id) {
-      sql += ' AND o.branch_id = ?';
-      params.push(parseInt(branch_id));
+      const branchIdNum = parseInt(branch_id, 10);
+      if (!Number.isNaN(branchIdNum)) {
+        sql += ' AND o.branch_id = ?';
+        params.push(branchIdNum);
+      }
     }
 
     sql += ' ORDER BY o.id DESC';
 
     const orders = fetchAll(sql, params);
 
-    // Fetch items for each order
-    for (const order of orders) {
-      order.items = fetchAll(
-        `SELECT oi.*, p.name as product_name FROM order_items oi LEFT JOIN products p ON oi.product_id = p.id WHERE oi.order_id = ?`,
-        [order.id]
+    // Fetch items for all orders in a single query instead of one per order
+    if (orders.length > 0) {
+      const orderIds = orders.map(o => o.id);
+      const placeholders = orderIds.map(() => '?').join(',');
+      const allItems = fetchAll(
+        `SELECT oi.*, p.name as product_name FROM order_items oi LEFT JOIN products p ON oi.product_id = p.id WHERE oi.order_id IN (${placeholders})`,
+        orderIds
       );
+
+      const itemsByOrderId = new Map();
+      for (const item of allItems) {
+        if (!itemsByOrderId.has(item.order_id)) itemsByOrderId.set(item.order_id, []);
+        itemsByOrderId.get(item.order_id).push(item);
+      }
+      for (const order of orders) {
+        order.items = itemsByOrderId.get(order.id) || [];
+      }
     }
 
     res.json(orders);
