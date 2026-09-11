@@ -50,27 +50,26 @@ function StoreHeader({ cartCount, onCartClick, currentStep, onBack }) {
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {currentStep !== STEPS.LOCATION && (
-            <button onClick={onBack} className="text-gray-500 hover:text-gray-700 p-1 -mr-1">
+            <button onClick={onBack} className="text-gray-400 hover:text-white p-1 -mr-1">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
             </button>
           )}
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center text-white font-bold text-sm">M</div>
-            <span className="text-lg font-bold text-gray-900">MOVA</span>
+            <span className="text-xl font-black text-brand-600 tracking-tight">موفا</span>
           </Link>
         </div>
 
         <button
           onClick={onCartClick}
-          className="relative flex items-center gap-2 hover:bg-gray-100 rounded-lg px-3 py-2 transition-colors"
+          className="relative flex items-center gap-2 hover:bg-white/10 rounded-lg px-3 py-2 transition-colors"
         >
-          <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" />
           </svg>
-          <span className="text-sm font-medium text-gray-700 hidden sm:inline">السلة</span>
+          <span className="text-sm font-bold text-white hidden sm:inline">السلة</span>
           {cartCount > 0 && (
             <span className="absolute -top-1 -left-1 w-5 h-5 bg-brand-600 text-white text-xs rounded-full flex items-center justify-center font-bold">
               {cartCount > 99 ? '99+' : cartCount}
@@ -121,15 +120,15 @@ function LocationStep({ onLocationSet }) {
   };
 
   const handleSubmit = () => {
-    if (!district.trim()) return;
+    if (!canProceed) return;
     onLocationSet({
-      lat: gpsCoords?.lat || null,
-      lon: gpsCoords?.lon || null,
+      lat: gpsCoords.lat,
+      lon: gpsCoords.lon,
       district: district.trim(),
     });
   };
 
-  const canProceed = district.trim().length > 0;
+  const canProceed = gpsConfirmed && district.trim().length > 0;
 
   return (
     <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4 py-12">
@@ -137,13 +136,13 @@ function LocationStep({ onLocationSet }) {
         {/* Hero */}
         <div className="text-center space-y-4">
           <div className="text-7xl">🍽️</div>
-          <h1 className="text-3xl font-extrabold text-gray-900">مرحباً بك في MOVA</h1>
-          <p className="text-gray-400 text-base">اطلب وجبتك المفضلة وتوصيل سريع ل上门</p>
+          <h1 className="text-3xl font-extrabold text-ink">مرحباً بك في MOVA</h1>
+          <p className="text-gray-400 text-base">اطلب وجبتك المفضلة وتوصيل سريع لباب منزلك</p>
         </div>
 
         {/* GPS Section */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
-          <h2 className="font-bold text-gray-900 flex items-center gap-2">
+        <div className="bg-white rounded-2xl border border-line shadow-sm p-6 space-y-4">
+          <h2 className="font-bold text-ink flex items-center gap-2">
             <span className="text-xl">📍</span>
             تحديد موقع التوصيل
           </h2>
@@ -204,7 +203,7 @@ function LocationStep({ onLocationSet }) {
           <div className="relative">
             <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200" /></div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-3 text-gray-400">أو أدخل المنطقة يدوياً</span>
+              <span className="bg-white px-3 text-gray-400">بيانات المنطقة</span>
             </div>
           </div>
 
@@ -233,6 +232,11 @@ function LocationStep({ onLocationSet }) {
           >
             التابع إلى القائمة
           </button>
+          {!gpsConfirmed && (
+            <p className="text-xs text-gray-400 text-center">
+              يرجى الضغط على زر تحديد الموقع أعلاه للمتابعة
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -262,7 +266,7 @@ function MenuStep({ categories, products, cart, onAddToCart, onRemoveFromCart, o
     <div className="space-y-6 animate-fade-in">
       {/* Section title */}
       <div className="space-y-1">
-        <h2 className="text-xl font-bold text-gray-900">اختر وجبتك</h2>
+        <h2 className="text-xl font-bold text-ink">اختر وجبتك</h2>
         <p className="text-sm text-gray-400">تصفح القائمة واختر ما يناسبك</p>
       </div>
 
@@ -317,7 +321,7 @@ function MenuStep({ categories, products, cart, onAddToCart, onRemoveFromCart, o
           return (
             <div key={product.id} className="store-product-card">
               {/* Image placeholder */}
-              <div className="h-36 bg-gradient-to-br from-brand-50 via-brand-100 to-blue-50 flex items-center justify-center text-5xl relative">
+              <div className="h-36 bg-gradient-to-br from-brand-50 via-brand-100 to-surface flex items-center justify-center text-5xl relative">
                 {product.image_url || '🍔'}
                 {product.category_name && (
                   <span className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm text-xs font-medium text-brand-700 px-2 py-1 rounded-full">
@@ -329,7 +333,7 @@ function MenuStep({ categories, products, cart, onAddToCart, onRemoveFromCart, o
               {/* Info */}
               <div className="p-4 space-y-3">
                 <div>
-                  <h3 className="font-bold text-gray-900 text-base">{product.name}</h3>
+                  <h3 className="font-bold text-ink text-base">{product.name}</h3>
                   {product.description && (
                     <p className="text-xs text-gray-400 mt-1 line-clamp-2">{product.description}</p>
                   )}
@@ -426,7 +430,7 @@ function CheckoutStep({ cart, products, district, gpsCoords, onSubmit, onBack, l
         <button onClick={onBack} className="text-sm text-brand-600 hover:text-brand-700 font-medium flex items-center gap-1">
           <span>→</span> العودة للقائمة
         </button>
-        <h2 className="text-xl font-bold text-gray-900">إتمام الطلب</h2>
+        <h2 className="text-xl font-bold text-ink">إتمام الطلب</h2>
       </div>
 
       {/* Cart summary */}
@@ -441,11 +445,11 @@ function CheckoutStep({ cart, products, district, gpsCoords, onSubmit, onBack, l
                 <span className="w-6 h-6 bg-brand-50 text-brand-700 rounded text-xs font-bold flex items-center justify-center">{item.quantity}</span>
                 <span className="text-gray-700">{item.name}</span>
               </div>
-              <span className="font-medium text-gray-900">{item.subtotal} ر.س</span>
+              <span className="font-medium text-ink">{item.subtotal} ر.س</span>
             </div>
           ))}
         </div>
-        <div className="border-t border-gray-100 mt-3 pt-3 flex items-center justify-between">
+        <div className="border-t border-line mt-3 pt-3 flex items-center justify-between">
           <span className="text-gray-500 font-medium">الإجمالي</span>
           <span className="text-xl font-extrabold text-brand-700">{total} ر.س</span>
         </div>
@@ -486,20 +490,20 @@ function CheckoutStep({ cart, products, district, gpsCoords, onSubmit, onBack, l
         <div className="bg-gray-50 rounded-lg px-4 py-3 flex items-center gap-2 text-sm">
           <span className="text-lg">📍</span>
           <div className="flex-1">
-            <p className="font-medium text-gray-900">{district}</p>
+            <p className="font-medium text-ink">{district}</p>
             {gpsCoords && (
               <p className="text-xs text-gray-400 font-mono">
                 {gpsCoords.lat.toFixed(4)}, {gpsCoords.lon.toFixed(4)}
               </p>
             )}
           </div>
-          <span className="text-green-600 text-xs font-medium">✓ محدد</span>
+          <span className="text-brand-600 text-xs font-medium">✓ محدد</span>
         </div>
 
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">ملاحظات (اختياري)</label>
           <textarea
-            placeholder="مثال: بدون بصل، اaucupست.getResponse一定是..."
+            placeholder="مثال: بدون بصل، توصيل عند الباب..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             className="store-input"
@@ -510,24 +514,24 @@ function CheckoutStep({ cart, products, district, gpsCoords, onSubmit, onBack, l
 
       {/* Payment methods */}
       <div className="store-section">
-        <h3 className="font-bold text-sm text-gray-700 mb-3 flex items-center gap-2">
+        <h3 className="font-bold text-sm text-ink mb-3 flex items-center gap-2">
           <span>💳</span> طريقة الدفع
         </h3>
-        <div className="grid grid-cols-2 gap-2">
-          {PAYMENT_METHODS.map(pm => (
-            <button
-              key={pm.key}
-              onClick={() => setPayment(pm.key)}
-              className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium border-2 transition-all ${
-                payment === pm.key
-                  ? 'border-brand-600 bg-brand-50 text-brand-700'
-                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
-              }`}
-            >
-              <span className="text-lg">{pm.icon}</span>
-              <span>{pm.label}</span>
-            </button>
-          ))}
+        <div className="flex flex-col gap-2">
+          {PAYMENT_METHODS.map(pm => {
+            const selected = payment === pm.key;
+            return (
+              <div
+                key={pm.key}
+                onClick={() => setPayment(pm.key)}
+                className={`store-radio-card ${selected ? 'is-selected' : ''}`}
+              >
+                <span className={`store-radio-dot ${selected ? 'is-selected' : ''}`} />
+                <span className="text-lg">{pm.icon}</span>
+                <span className="text-sm font-bold text-ink">{pm.label}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -575,7 +579,7 @@ function SuccessStep({ order, onNewOrder }) {
       <div className="success-checkmark">
         <div className="text-7xl mb-2">🎉</div>
       </div>
-      <h2 className="text-2xl font-extrabold text-gray-900">تم استلام طلبك بنجاح!</h2>
+      <h2 className="text-2xl font-extrabold text-ink">تم استلام طلبك بنجاح!</h2>
       <p className="text-gray-400">جاري تحضير وجبتك...</p>
 
       {/* Order card */}
@@ -586,21 +590,21 @@ function SuccessStep({ order, onNewOrder }) {
         </div>
         <div className="flex items-center justify-between">
           <span className="text-sm text-gray-500">الفرع المسؤول</span>
-          <span className="font-bold text-gray-900">{order.branch?.name || '—'}</span>
+          <span className="font-bold text-ink">{order.branch?.name || '—'}</span>
         </div>
         {order.distance_km != null && (
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-500">المسافة</span>
-            <span className="font-bold text-gray-900">{formatDistance(order.distance_km)}</span>
+            <span className="font-bold text-ink">{formatDistance(order.distance_km)}</span>
           </div>
         )}
         <div className="flex items-center justify-between">
           <span className="text-sm text-gray-500">طريقة الدفع</span>
-          <span className="font-bold text-gray-900">
+          <span className="font-bold text-ink">
             {PAYMENT_METHODS.find(p => p.key === order.payment_method)?.label || order.payment_method}
           </span>
         </div>
-        <div className="border-t border-gray-100 pt-3 flex items-center justify-between">
+        <div className="border-t border-line pt-3 flex items-center justify-between">
           <span className="text-gray-500">الإجمالي</span>
           <span className="text-2xl font-extrabold text-brand-700">{order.total_price} ر.س</span>
         </div>
@@ -626,7 +630,7 @@ function SuccessStep({ order, onNewOrder }) {
                       <div className={`w-0.5 h-8 ${i < currentIdx ? 'bg-brand-600' : 'bg-gray-100'}`} />
                     )}
                   </div>
-                  <div className={`pt-2 text-sm ${isCurrent ? 'font-bold text-brand-700' : isActive ? 'font-medium text-gray-900' : 'text-gray-400'}`}>
+                  <div className={`pt-2 text-sm ${isCurrent ? 'font-bold text-brand-700' : isActive ? 'font-medium text-ink' : 'text-gray-400'}`}>
                     {s.label}
                     {isCurrent && <span className="mr-2 text-xs bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full">الحالية</span>}
                   </div>
@@ -730,7 +734,7 @@ export default function CustomerStore() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 font-arabic" dir="rtl">
+    <div className="min-h-screen bg-surface font-arabic" dir="rtl">
       <StoreHeader
         cartCount={cartCount}
         onCartClick={handleOpenCart}
@@ -768,7 +772,7 @@ export default function CustomerStore() {
             cart={cart}
             products={products}
             district={location.district}
-            gpsCoords={location.lat ? location : null}
+            gpsCoords={location.lat != null ? location : null}
             onSubmit={handleSubmitOrder}
             onBack={() => setStep(STEPS.MENU)}
             loading={loading}

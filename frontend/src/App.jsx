@@ -27,10 +27,9 @@ function AdminLayout() {
         ${sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}
       `}>
         <div className="flex items-center gap-3 px-6 py-5 border-b border-gray-100">
-          <div className="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white font-bold text-lg">M</div>
+          <span className="text-2xl font-black text-brand-600 tracking-tight">موفا</span>
           <div>
-            <h1 className="text-lg font-bold text-gray-900">MOVA</h1>
-            <p className="text-xs text-gray-400">لوحة التحكم</p>
+            <h1 className="text-sm font-bold text-ink">لوحة التحكم</h1>
           </div>
         </div>
 

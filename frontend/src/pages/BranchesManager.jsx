@@ -124,7 +124,7 @@ export default function BranchesManager() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">إدارة الفروع</h1>
+          <h1 className="text-2xl font-bold text-ink">إدارة الفروع</h1>
           <p className="text-sm text-gray-500 mt-1">إضافة وتعديل وتفعيل فروع التوصيل</p>
         </div>
         <button
@@ -138,7 +138,7 @@ export default function BranchesManager() {
       {/* Add/Edit form */}
       {showForm && (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-          <h3 className="font-bold text-gray-900 mb-4">
+          <h3 className="font-bold text-ink mb-4">
             {editingId ? 'تعديل الفرع' : 'إضافة فرع جديد'}
           </h3>
           <form onSubmit={handleSubmit} className="space-y-4">

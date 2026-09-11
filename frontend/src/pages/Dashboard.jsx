@@ -81,7 +81,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       {/* Page title */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">لوحة التحكم</h1>
+        <h1 className="text-2xl font-bold text-ink">لوحة التحكم</h1>
         <p className="text-sm text-gray-500 mt-1">نظرة عامة على أداء المبيعات والطلبات</p>
       </div>
 
@@ -157,7 +157,7 @@ export default function Dashboard() {
         {/* Top selling items */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100">
-            <h3 className="font-bold text-gray-900">الأصناف الأكثر مبيعاً</h3>
+            <h3 className="font-bold text-ink">الأصناف الأكثر مبيعاً</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -189,7 +189,7 @@ export default function Dashboard() {
         {/* District distribution */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100">
-            <h3 className="font-bold text-gray-900">توزيع الطلبات على الأحياء</h3>
+            <h3 className="font-bold text-ink">توزيع الطلبات على الأحياء</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
